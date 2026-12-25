@@ -57,10 +57,10 @@ replaced and the installed version starts.
 
 Everything is detected by default. To change something, edit
 `/home/<script>/<script>.cfg`: it is a copy of the template, with every option
-documented and commented out.
+documented and commented out: remove the leading `--` to apply one.
 
 ```lua
-HATCH_SIDE = sides.top
+HATCH_SIDE = "top"
 TRANSPOSER_ADDRESS = "1a2b"
 ```
 
@@ -109,6 +109,7 @@ State  OK   output x1.00
 
 - State is read from the controller sensors on every poll, so a reboot
   mid-cycle resumes where it was.
+- When the detection fails, `info` lists what each transposer touches.
 - Setup problems (empty source, missing component) are shown and retried every
   10 s: the script can start before the rest of the line.
 - `p` stops moving anything (the unit keeps running), `r` detects components
@@ -133,8 +134,8 @@ Keeps the unit at exactly 7.00 pH with Sodium Hydroxide Dust (+0.01 pH each)
 and Hydrochloric Acid (-0.01 pH per 10 L).
 
 - Transposer touching the NaOH source, the HCl source, the alkaline input bus
-  and the acid input hatch. Two transposers work too: set
-  `ITEM_TRANSPOSER_ADDRESS` and `FLUID_TRANSPOSER_ADDRESS`.
+  and the acid input hatch. Two transposers work too, one for the items
+  and one for the fluids: they are detected when both sources are filled.
 - If detection fails (e.g. an ME interface exposing both items and tanks), set
   the `*_SIDE` values.
 - Doses `round((7 - pH) * 100)` steps once the previous dose is consumed.

@@ -1,6 +1,7 @@
 -- Settings of degasser: copy to degasser.cfg (done by oc-update) and
 -- uncomment what you change. Updates only replace the .cfg.example file.
--- Sides: sides.bottom, .top, .north, .south, .west, .east
+-- Lines starting with -- are ignored: remove the -- to apply an option.
+-- Sides: "bottom", "top", "north", "south", "west", "east"
 -- Component addresses may be abbreviated: "1a2b".
 
 -- Transposers of this unit, when others share the network (a plasma-heater

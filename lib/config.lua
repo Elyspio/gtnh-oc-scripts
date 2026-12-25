@@ -3,6 +3,7 @@
 -- never touched by updates; <script>.cfg.example documents every option.
 --
 -- The .cfg is Lua: one `OPTION = value` per line, with `sides` available.
+-- Options named *_SIDE or *_SIDES also accept side names: "top".
 -- Options left out keep their default value.
 
 local sides = require("sides")
@@ -22,6 +23,24 @@ end
 -- Path of a file of the script's folder.
 function config.path(name, extension)
   return HOME .. name .. "/" .. name .. extension
+end
+
+-- Side number of a name or number, or a table of them. nil when invalid.
+local function toSide(value)
+  if type(value) == "table" then
+    local result = {}
+    for key, side in pairs(value) do
+      result[key] = toSide(side)
+      if not result[key] then
+        return nil
+      end
+    end
+    return result
+  end
+  if type(value) == "string" then
+    value = sides[value:lower()]
+  end
+  return type(value) == "number" and value >= 0 and value <= 5 and value or nil
 end
 
 -- Returns the options: `defaults` overridden by the .cfg. Unknown options and
@@ -65,6 +84,12 @@ function config.load(name, defaults)
       local default = defaults[option]
       if default == nil then
         error("unknown option " .. tostring(option) .. ", see " .. name .. ".cfg.example", 3)
+      end
+      if value and option:find("_SIDES?$") then
+        value = toSide(value)
+        if not value then
+          error(option .. ": use bottom, top, north, south, west or east", 3)
+        end
       end
       if type(default) == "table" and default.kind == OPTIONAL then
         values[option] = value or nil
