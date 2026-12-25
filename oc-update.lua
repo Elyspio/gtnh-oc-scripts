@@ -4,7 +4,8 @@
 --
 -- Usage:
 --   oc-update                          state of the installed scripts
---   oc-update install <script> [args]  download it and start it on boot
+--   oc-update install <script> [args]  download it and start it on boot;
+--                                      <script> is a name or a water tier (1-8)
 --   oc-update update                   download what changed
 --   oc-update boot <script> [args]     update, then run it (used by .shrc)
 --
@@ -30,6 +31,16 @@ local SELF = "oc-update.lua"
 local STATE_FILE = HOME .. ".oc-update"
 local SHRC = HOME .. ".shrc"
 local TIMEOUT = 20 -- seconds without data before a download is given up
+
+-- Water tiers accepted by `install` in place of a name.
+local WATER_TIERS = 8
+local TIER_SCRIPTS = {
+  [3] = "flocculation",
+  [4] = "ph-neutralizer",
+  [5] = "plasma-heater",
+  [6] = "uv-treatment",
+  [7] = "degasser",
+}
 
 ----------------------------------------------------------------- files ----
 
@@ -151,6 +162,24 @@ local function availableScripts(remote)
     end
   end
   return sortedKeys(names)
+end
+
+-- "3 flocculation, 4 ph-neutralizer, ..., elemental-duplicator"
+local function describeScripts(remote)
+  local labels, numbered = {}, {}
+  for tier = 1, WATER_TIERS do
+    local name = TIER_SCRIPTS[tier]
+    if name and isScript(remote, name) then
+      labels[#labels + 1] = tier .. " " .. name
+      numbered[name] = true
+    end
+  end
+  for _, name in ipairs(availableScripts(remote)) do
+    if not numbered[name] then
+      labels[#labels + 1] = name
+    end
+  end
+  return table.concat(labels, ", ")
 end
 
 --------------------------------------------------------------- updates ----
@@ -287,9 +316,17 @@ end
 
 local function install(name, args)
   local remote = readRemote()
+  local tier = tonumber(name)
+  if tier then
+    name = TIER_SCRIPTS[tier]
+    if not name then
+      error(string.format("no script for water tier %s, available: %s", tier,
+        describeScripts(remote)), 0)
+    end
+  end
   if not name or not isScript(remote, name) then
-    error("usage: oc-update install <script>, with one of: "
-      .. table.concat(availableScripts(remote), ", "), 0)
+    error("usage: oc-update install <name or water tier>, with one of: "
+      .. describeScripts(remote), 0)
   end
   local state = loadState()
   state.scripts[name] = true
@@ -315,7 +352,7 @@ local function check()
     print("  up to date")
   end
   print("scripts: " .. table.concat(sortedKeys(state.scripts), ", "))
-  print("available: " .. table.concat(availableScripts(remote), ", "))
+  print("available: " .. describeScripts(remote))
 end
 
 local function runUpdate(name)

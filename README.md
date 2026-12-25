@@ -29,6 +29,9 @@ starts it on every boot. Check the detected sides before the first reboot
 /home/degasser/degasser.lua info
 ```
 
+Water scripts can also be installed by tier number: `install 7` is
+`install degasser`. Tiers 1, 2 and 8 have no script.
+
 One script starts on boot per computer: installing another one replaces it in
 `/home/.shrc`. Arguments are kept: `oc-update install degasser headless`.
 
