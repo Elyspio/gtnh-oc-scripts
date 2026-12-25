@@ -73,6 +73,33 @@ local function naohCount(t, side)
   return total
 end
 
+-- Transposer moving the dust. Default: the one of the HCl, unless only another
+-- one sees NaOH.
+local function findItemTransposer()
+  if cfg.ITEM_TRANSPOSER_ADDRESS then
+    return wl.proxy(cfg.ITEM_TRANSPOSER_ADDRESS)
+  end
+  local function total(t)
+    local count = 0
+    for side = 0, 5 do
+      if wl.inventorySize(t, side) > 0 then
+        count = count + naohCount(t, side)
+      end
+    end
+    return count
+  end
+  local best, most = hclSource.t, total(hclSource.t)
+  if most == 0 then
+    for _, t in ipairs(wl.transposers()) do
+      local count = total(t)
+      if count > most then
+        best, most = t, count
+      end
+    end
+  end
+  return best
+end
+
 -- The two inventory sides left: the one holding NaOH, and the other one.
 local function detectNaoh(t, exclude)
   local sources, buses = {}, {}
@@ -110,7 +137,7 @@ local function setup()
   hclHatch = cfg.HCL_HATCH_SIDE
     or wl.findHatch(hclSource.t, "HCl", nil, { [hclSource.side] = true }, "HCL_HATCH_SIDE")
 
-  itemT = cfg.ITEM_TRANSPOSER_ADDRESS and wl.proxy(cfg.ITEM_TRANSPOSER_ADDRESS) or hclSource.t
+  itemT = findItemTransposer()
   local exclude = {}
   if itemT.address == hclSource.t.address then
     exclude[hclSource.side], exclude[hclHatch] = true, true
