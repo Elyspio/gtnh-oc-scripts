@@ -1,0 +1,36 @@
+-- Settings of plasma-heater: copy to plasma-heater.cfg (done by oc-update) and
+-- uncomment what you change. Updates only replace the .cfg.example file.
+-- Sides: sides.bottom, .top, .north, .south, .west, .east
+-- Component addresses may be abbreviated: "1a2b".
+
+-- Transposers. Default: the ones that see Helium Plasma / Super Coolant.
+-- PLASMA_TRANSPOSER_ADDRESS = false
+-- COOLANT_TRANSPOSER_ADDRESS = false
+
+-- Adapter component (gt_machine) of the unit controller. Default: found by
+-- machine name.
+-- MACHINE_ADDRESS = false
+
+-- Transposer sides. Default: detected. The two hatch sides are required when
+-- one transposer touches both hatches.
+-- PLASMA_SOURCE_SIDE = false
+-- PLASMA_HATCH_SIDE = false
+-- COOLANT_SOURCE_SIDE = false
+-- COOLANT_HATCH_SIDE = false
+
+-- Heating cycles per recipe, +33 % success each. Only 3 fit in 120 s.
+-- MAX_CYCLES = 4
+
+-- Do not start a phase that would end less than this (seconds) before the
+-- end of the recipe.
+-- TIME_MARGIN = 2
+
+-- Wireless redstone frequency (WR-CBE, tier 2 redstone card) that must be ON
+-- for the controller to work, e.g. 5. false = leave the controller alone.
+-- ENABLE_FREQUENCY = 5
+
+-- Redstone card. Default: the only one connected.
+-- REDSTONE_ADDRESS = false
+
+-- Seconds between two checks; the unit drains every second.
+-- POLL_INTERVAL = 0.25

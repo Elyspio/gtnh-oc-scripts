@@ -22,80 +22,40 @@
 -- Usage:
 --   elemental-duplicator           TUI: live status, add / edit / delete
 --   elemental-duplicator headless  control loop only, logs to stdout
--- Targets are stored in CONFIG_FILE (edit them with the TUI).
+-- Settings: elemental-duplicator.cfg. Targets: elemental-duplicator.data,
+-- edited with the TUI.
 
 local component = require("component")
 local computer = require("computer")
-local event = require("event")
+local config = require("config")
 local keyboard = require("keyboard")
 local serialization = require("serialization")
-local term = require("term")
-local unicode = require("unicode")
+local tui = require("tui")
 
 ---------------------------------------------------------------- config ----
 
--- Component addresses (full or abbreviated). nil = auto-detect.
-local REPOSITORY_ADDRESS = nil -- gt_machine of the Data Orb Repository
-local CONTROLLER_ADDRESS = nil -- gt_machine of the controller (status only)
-local ME_ADDRESS = nil         -- me_controller or me_interface
+-- Defaults, overridden by elemental-duplicator.cfg (documented in
+-- elemental-duplicator.cfg.example).
+local cfg = config.load("elemental-duplicator", {
+  REPOSITORY_ADDRESS = config.optional(),
+  CONTROLLER_ADDRESS = config.optional(),
+  ME_ADDRESS = config.optional(),
+  POLL_INTERVAL = 5,
+  MAX_RUN_SECONDS = 600,
+  UU_FLUID = config.optional("ic2uumatter"),
+  CLEAR_ON_EXIT = true,
+})
 
-local CONFIG_FILE = "/home/elemental-duplicator.cfg"
-
-local POLL_INTERVAL = 5 -- seconds between stock reads
-
--- While an element runs and another one is below its min, switch after this
--- many seconds so one long refill cannot starve the others. 0 = never.
-local MAX_RUN_SECONDS = 600
-
--- AE2 fluid name of UU-Matter, shown in the header only. nil = hide.
-local UU_FLUID = "ic2uumatter"
-
--- Remove the circuit when the script stops (otherwise the last element keeps
--- running until UU-Matter runs out).
-local CLEAR_ON_EXIT = true
+local DATA_FILE = config.path("elemental-duplicator", ".data")
+-- Where the targets were stored before the .data file existed.
+local OLD_DATA_FILE = "/home/elemental-duplicator.cfg"
 
 --------------------------------------------------------------- helpers ----
 
 local args = { ... }
 local HEADLESS = args[1] == "headless"
 
-local function log(fmt, ...)
-  print(string.format("[%7.1f] " .. fmt, computer.uptime(), ...))
-end
-
-local function fmt(n)
-  if n == nil then
-    return "?"
-  end
-  local a = math.abs(n)
-  if a >= 1e9 then
-    return string.format("%.2fG", n / 1e9)
-  elseif a >= 1e6 then
-    return string.format("%.2fM", n / 1e6)
-  elseif a >= 1e4 then
-    return string.format("%.1fk", n / 1e3)
-  end
-  return tostring(math.floor(n))
-end
-
--- "1500", "10k", "2.5M", "1G" -> integer, nil if invalid.
-local function parseAmount(s)
-  if s == nil then
-    return nil
-  end
-  s = tostring(s):gsub("%s", ""):lower()
-  local num, suffix = s:match("^([%d%.]+)([kmg]?)$")
-  local value = tonumber(num or "")
-  if not value then
-    return nil
-  end
-  local mul = ({ [""] = 1, k = 1e3, m = 1e6, g = 1e9 })[suffix]
-  return math.floor(value * mul + 0.5)
-end
-
-local function trim(s)
-  return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", ""))
-end
+local fmt = tui.fmt
 
 local function call(f, ...)
   local ok, a, b = pcall(f, ...)
@@ -136,13 +96,13 @@ local function findGt(address, accept, what)
   return nil
 end
 
-local repo = findGt(REPOSITORY_ADDRESS, function(p, name)
+local repo = findGt(cfg.REPOSITORY_ADDRESS, function(p, name)
   return p.setCircuitConfiguration ~= nil and name:find("elementalorbholder", 1, true) ~= nil
 end, nil) or findGt(nil, function(p)
   return p.setCircuitConfiguration ~= nil
 end, "Data Orb Repository (gt_machine with setCircuitConfiguration)")
 
-local controller = findGt(CONTROLLER_ADDRESS, function(_, name)
+local controller = findGt(cfg.CONTROLLER_ADDRESS, function(_, name)
   return name:find("replicator", 1, true) ~= nil
 end, nil)
 
@@ -150,8 +110,8 @@ end, nil)
 -- me_interface, a dual interface merged under another name, ...): detect it
 -- by method, controllers first.
 local me
-if ME_ADDRESS then
-  me = proxy(ME_ADDRESS)
+if cfg.ME_ADDRESS then
+  me = proxy(cfg.ME_ADDRESS)
 else
   local seen, fallback = {}, nil
   for addr, kind in component.list() do
@@ -171,11 +131,6 @@ else
     error("no component with getItemsInNetwork (adapter touching an ME controller or ME interface). "
       .. "Connected: " .. table.concat(seen, ", "), 0)
   end
-end
-
-local gpu = component.isAvailable("gpu") and component.gpu or nil
-if not HEADLESS and not gpu then
-  error("no gpu / screen: run `elemental-duplicator headless`", 0)
 end
 
 ----------------------------------------------------------------- stock ----
@@ -245,7 +200,7 @@ local function sortEntries()
 end
 
 local function loadEntries()
-  local f = io.open(CONFIG_FILE, "r")
+  local f = io.open(DATA_FILE, "r") or io.open(OLD_DATA_FILE, "r")
   if not f then
     return
   end
@@ -269,7 +224,7 @@ local function saveEntries()
       label = e.label, min = e.min, max = e.max, enabled = e.enabled,
     }
   end
-  local f = assert(io.open(CONFIG_FILE, "w"))
+  local f = assert(io.open(DATA_FILE, "w"))
   f:write(serialization.serialize(plain))
   f:close()
 end
@@ -339,7 +294,7 @@ local function update()
   for _, e in ipairs(entries) do
     e.stock = readStock(e)
   end
-  state.uu = UU_FLUID and readFluid(UU_FLUID) or nil
+  state.uu = cfg.UU_FLUID and readFluid(cfg.UU_FLUID) or nil
   if controller then
     local active = call(controller.isMachineActive)
     if active == nil then
@@ -363,7 +318,7 @@ local function update()
       active, reason = nil, "stock unreadable"
     elseif active.stock >= active.max then
       active, reason = nil, "reached max " .. fmt(active.max)
-    elseif MAX_RUN_SECONDS > 0 and now - state.since >= MAX_RUN_SECONDS then
+    elseif cfg.MAX_RUN_SECONDS > 0 and now - state.since >= cfg.MAX_RUN_SECONDS then
       local other = pickNeeded(active)
       if other then
         active, reason = other, "time slice over"
@@ -407,60 +362,28 @@ end
 
 ------------------------------------------------------------------- TUI ----
 
-local COLOR = gpu ~= nil and gpu.getDepth() > 1
-local WHITE, BLACK = 0xFFFFFF, 0x000000
-local GREEN, YELLOW, RED, GREY = 0x55FF55, 0xFFFF55, 0xFF5555, 0x999999
-
 local selected = 1
 local scroll = 0
 local message = ""
 
--- Monochrome screens only get black / white (selection = inverted row).
-local function colors(fg, bg)
-  fg, bg = fg or WHITE, bg or BLACK
-  if not COLOR then
-    fg = fg == BLACK and BLACK or WHITE
-    bg = bg == WHITE and WHITE or BLACK
-  end
-  gpu.setForeground(fg)
-  gpu.setBackground(bg)
-end
-
-local function line(y, text, fg, bg)
-  local w = gpu.getResolution()
-  colors(fg, bg)
-  gpu.fill(1, y, w, 1, " ")
-  gpu.set(1, y, unicode.sub(text, 1, w))
-  colors()
-end
-
-local function pad(s, width)
-  s = unicode.sub(tostring(s), 1, width)
-  return s .. string.rep(" ", width - unicode.len(s))
-end
-
 local function stateOf(e)
   if e == state.active then
-    return "RUN", GREEN
+    return "RUN", tui.GREEN
   elseif not e.enabled then
-    return "OFF", GREY
+    return "OFF", tui.GREY
   elseif e.stock == nil then
-    return "ERR", RED
+    return "ERR", tui.RED
   elseif e.stock < e.min then
-    return "LOW", YELLOW
+    return "LOW", tui.YELLOW
   end
-  return "OK", WHITE
+  return "OK", tui.WHITE
 end
 
 local function amount(e, n)
   return fmt(n) .. (e.kind == "fluid" and " L" or "")
 end
 
-local function draw()
-  local w, h = gpu.getResolution()
-  colors()
-  gpu.fill(1, 1, w, h, " ")
-
+local function draw(w, h)
   local header = {
     "Elemental Duplicator",
     "circuit " .. ((state.circuit == nil or state.circuit < 0) and "-" or tostring(state.circuit)),
@@ -474,10 +397,10 @@ local function draw()
   if state.paused then
     header[#header + 1] = "PAUSED"
   end
-  line(1, table.concat(header, " | "), state.paused and YELLOW or WHITE)
+  tui.line(1, table.concat(header, " | "), state.paused and tui.YELLOW or tui.WHITE)
 
   local labelWidth = math.max(10, w - 45)
-  line(3, " Slot  " .. pad("Element", labelWidth) .. "      Stock       Min       Max  State", GREY)
+  tui.line(3, " Slot  " .. tui.pad("Element", labelWidth) .. "      Stock       Min       Max  State", tui.GREY)
 
   local rows = h - 6
   if selected > #entries then
@@ -489,64 +412,29 @@ local function draw()
     scroll = selected - rows
   end
 
-  if #entries == 0 then
-    line(4, " No element yet: press [a] to add one.", GREY)
-  end
   for row = 1, rows do
     local e = entries[scroll + row]
-    if not e then
-      break
-    end
-    local status, fg = stateOf(e)
-    local text = string.format(" %4d  %s %10s %9s %9s  %s",
-      e.slot, pad(e.label or e.name, labelWidth),
-      amount(e, e.stock), amount(e, e.min), amount(e, e.max), status)
-    if scroll + row == selected then
-      line(3 + row, text, COLOR and fg or BLACK, COLOR and 0x3C3C3C or WHITE)
+    if e then
+      local status, fg = stateOf(e)
+      local text = string.format(" %4d  %s %10s %9s %9s  %s",
+        e.slot, tui.pad(e.label or e.name, labelWidth),
+        amount(e, e.stock), amount(e, e.min), amount(e, e.max), status)
+      tui.line(3 + row, text, fg, scroll + row == selected)
+    elseif row == 1 then
+      tui.line(4, " No element yet: press [a] to add one.", tui.GREY)
     else
-      line(3 + row, text, fg)
+      tui.line(3 + row, "")
     end
   end
+  tui.line(2, "")
+  tui.line(h - 2, "")
 
-  line(h - 1, message, message:find("^ERROR") and RED or WHITE)
-  line(h, "[Up/Down] select [a]dd [e]dit [d]elete [space] on/off [p]ause [q]uit", GREY)
-end
-
--- Reads one line on the message row. Empty input returns `default`.
-local function prompt(text, default)
-  local _, h = gpu.getResolution()
-  local shown = text .. (default ~= nil and ("[" .. tostring(default) .. "] ") or "")
-  line(h - 1, shown)
-  term.setCursor(unicode.len(shown) + 1, h - 1)
-  local input = term.read()
-  if input == nil then
-    return nil
-  end
-  input = trim(input)
-  if input == "" then
-    return default
-  end
-  return input
-end
-
-local function choose(title, list, labelOf)
-  if #list <= 1 then
-    return list[1]
-  end
-  local w, h = gpu.getResolution()
-  colors()
-  gpu.fill(1, 3, w, h - 4, " ")
-  line(3, title, GREY)
-  local shown = math.min(#list, h - 7)
-  for i = 1, shown do
-    line(3 + i, string.format(" %2d  %s", i, labelOf(list[i])))
-  end
-  local index = tonumber(prompt("Number (empty = cancel): ") or "")
-  return index and list[index] or nil
+  tui.line(h - 1, message, message:find("^ERROR") and tui.RED or tui.WHITE)
+  tui.line(h, "[Up/Down] select [a]dd [e]dit [d]elete [space] on/off [p]ause [q]uit", tui.GREY)
 end
 
 local function askSlot(default, except)
-  local slot = tonumber(prompt("Orb slot / circuit (1-16): ", default) or "")
+  local slot = tonumber(tui.prompt("Orb slot / circuit (1-16): ", default) or "")
   if not slot or slot < 1 or slot > 16 or slot % 1 ~= 0 then
     return nil, "slot must be 1-16"
   end
@@ -558,11 +446,11 @@ end
 
 local function askLevels(e, defMin, defMax)
   local unit = e.kind == "fluid" and " (L)" or ""
-  local min = parseAmount(prompt("Min" .. unit .. ", start below (e.g. 10k): ", defMin))
+  local min = tui.parseAmount(tui.prompt("Min" .. unit .. ", start below (e.g. 10k): ", defMin))
   if not min or min < 1 then
     return nil, nil, "invalid min"
   end
-  local max = parseAmount(prompt("Max" .. unit .. ", stop at: ", defMax or min * 2))
+  local max = tui.parseAmount(tui.prompt("Max" .. unit .. ", stop at: ", defMax or min * 2))
   if not max or max < min then
     return nil, nil, "max must be >= min"
   end
@@ -583,7 +471,7 @@ local function findItem(search)
       found[#found + 1] = { name = s.name, damage = s.damage, label = s.label or key }
     end
   end
-  return choose("Items labelled '" .. search .. "':", found, function(i)
+  return tui.choose("Items labelled '" .. search .. "':", found, function(i)
     return string.format("%s  (%s:%d)", i.label, i.name, i.damage)
   end)
 end
@@ -601,7 +489,7 @@ local function findFluid(search)
   if #found == 0 and not search:find("%s") then
     return { name = search, label = search } -- unknown to ME yet: take it as a fluid name
   end
-  return choose("Fluids matching '" .. search .. "':", found, function(f)
+  return tui.choose("Fluids matching '" .. search .. "':", found, function(f)
     return string.format("%s  (%s)", f.label, f.name)
   end)
 end
@@ -611,12 +499,12 @@ local function addEntry()
   if not slot then
     return err
   end
-  local kind = (prompt("[i]tem or [f]luid (gases are fluids): ", "i") or ""):lower()
+  local kind = (tui.prompt("[i]tem or [f]luid (gases are fluids): ", "i") or ""):lower()
   kind = kind:sub(1, 1) == "f" and "fluid" or "item"
 
   local target
   if kind == "item" then
-    local search = prompt("Exact item label in ME (e.g. Iridium Dust), or id like gregtech:gt.metaitem.01:2032: ")
+    local search = tui.prompt("Exact item label in ME (e.g. Iridium Dust), or id like gregtech:gt.metaitem.01:2032: ")
     if not search then
       return "cancelled"
     end
@@ -625,7 +513,7 @@ local function addEntry()
       return "no item '" .. search .. "' in ME: use the id form (NEI shows it with advanced tooltips, F3+H)"
     end
   else
-    local search = prompt("Fluid label or name (substring): ")
+    local search = tui.prompt("Fluid label or name (substring): ")
     if not search then
       return "cancelled"
     end
@@ -669,7 +557,7 @@ local function editEntry(e)
 end
 
 local function deleteEntry(e)
-  local answer = (prompt("Delete " .. describe(e) .. "? [y/N] ") or ""):lower()
+  local answer = (tui.prompt("Delete " .. describe(e) .. "? [y/N] ") or ""):lower()
   if answer ~= "y" then
     return "cancelled"
   end
@@ -683,86 +571,53 @@ local function deleteEntry(e)
   return "deleted " .. describe(e)
 end
 
--- Returns false to quit.
-local function handleKey(char, code)
-  local key = (char and char > 0) and unicode.lower(unicode.char(char)) or ""
+-- Returns true when the change must be applied now.
+local function handleKey(key, code)
   local e = entries[selected]
   if code == keyboard.keys.up then
     selected = math.max(1, selected - 1)
   elseif code == keyboard.keys.down then
     selected = math.min(math.max(1, #entries), selected + 1)
-  elseif key == "q" then
-    return false
   elseif key == "a" then
     message = addEntry() or ""
-    return true, true
+    return true
   elseif key == "e" and e then
     message = editEntry(e) or ""
-    return true, true
+    return true
   elseif key == "d" and e then
     message = deleteEntry(e) or ""
-    return true, true
+    return true
   elseif key == " " and e then
     e.enabled = not e.enabled
     saveEntries()
     message = describe(e) .. (e.enabled and " enabled" or " disabled")
-    return true, true
+    return true
   elseif key == "p" then
     state.paused = not state.paused
     message = state.paused and "paused: circuit removed" or "resumed"
-    return true, true
+    return true
   end
-  return true, false
-end
-
-local function runTui()
-  local nextPoll = 0
-  while true do
-    if computer.uptime() >= nextPoll then
-      message = safeUpdate() or message
-      nextPoll = computer.uptime() + POLL_INTERVAL
-    end
-    draw()
-    local name, _, char, code = event.pull(math.max(0.05, nextPoll - computer.uptime()))
-    if name == "interrupted" then
-      return
-    elseif name == "key_down" then
-      local keepGoing, changed = handleKey(char, code)
-      if not keepGoing then
-        return
-      end
-      if changed then
-        nextPoll = 0 -- apply the change now
-      end
-    end
-  end
-end
-
-local function runHeadless()
-  log("repository %s, ME %s, %d element(s) from %s",
-    repo.address:sub(1, 8), me.address:sub(1, 8), #entries, CONFIG_FILE)
-  while true do
-    local change = safeUpdate()
-    if change then
-      log("%s", change)
-    end
-    os.sleep(POLL_INTERVAL)
-  end
+  return false
 end
 
 ------------------------------------------------------------------ main ----
 
 loadEntries()
 
-local ok, err = pcall(HEADLESS and runHeadless or runTui)
+tui.run({
+  headless = HEADLESS,
+  poll = cfg.POLL_INTERVAL,
+  tick = function()
+    local change = safeUpdate()
+    if change then
+      message = change
+      tui.log("%s", change)
+    end
+  end,
+  draw = draw,
+  key = handleKey,
+})
 
-if CLEAR_ON_EXIT then
+if cfg.CLEAR_ON_EXIT then
   pcall(repo.setCircuitConfiguration, -1)
-end
-if not HEADLESS then
-  colors()
-  term.clear()
-end
-if not ok and err ~= "interrupted" then
-  io.stderr:write(tostring(err) .. "\n")
 end

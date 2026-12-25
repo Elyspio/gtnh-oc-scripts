@@ -1,0 +1,32 @@
+-- Settings of flocculation: copy to flocculation.cfg (done by oc-update) and
+-- uncomment what you change. Updates only replace the .cfg.example file.
+-- Sides: sides.bottom, .top, .north, .south, .west, .east
+-- Component addresses may be abbreviated: "1a2b".
+
+-- PAC injected per cycle (L), a multiple of 100000: +10 % success each, on top
+-- of the 10 % base chance.
+-- INJECT_AMOUNT = 900000
+
+-- Transposer sides of the PAC tank and of the input hatch. Default: detected.
+-- SOURCE_SIDE = false
+-- HATCH_SIDE = false
+
+-- Transposer to use when several share the network.
+-- TRANSPOSER_ADDRESS = false
+
+-- Adapter component (gt_machine) of the unit controller. Default: found by
+-- machine name.
+-- MACHINE_ADDRESS = false
+
+-- Wireless redstone frequency (WR-CBE, tier 2 redstone card) that must be ON
+-- for the controller to work, e.g. 5. false = leave the controller alone.
+-- ENABLE_FREQUENCY = false
+
+-- Redstone card. Default: the only one connected.
+-- REDSTONE_ADDRESS = false
+
+-- Seconds between two checks.
+-- POLL_INTERVAL = 0.5
+
+-- Do not inject when the cycle ends in less than this (seconds).
+-- TIME_MARGIN = 5

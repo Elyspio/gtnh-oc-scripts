@@ -1,0 +1,26 @@
+-- Settings of elemental-duplicator: copy to elemental-duplicator.cfg (done by oc-update) and
+-- uncomment what you change. Updates only replace the .cfg.example file.
+-- Sides: sides.bottom, .top, .north, .south, .west, .east
+-- Component addresses may be abbreviated: "1a2b".
+
+-- Components. Default: detected.
+-- Data Orb Repository (gt_machine).
+-- REPOSITORY_ADDRESS = false
+-- Duplicator controller (gt_machine), for its status only.
+-- CONTROLLER_ADDRESS = false
+-- ME controller or ME interface.
+-- ME_ADDRESS = false
+
+-- Seconds between two stock reads.
+-- POLL_INTERVAL = 5
+
+-- When another element is below its min, switch after this many seconds, so
+-- that a long refill cannot starve the others. 0 = never.
+-- MAX_RUN_SECONDS = 600
+
+-- AE2 fluid name of UU-Matter, for the header only. false = hidden.
+-- UU_FLUID = "ic2uumatter"
+
+-- Remove the circuit when the script stops. Otherwise the last element keeps
+-- running until UU-Matter runs out.
+-- CLEAR_ON_EXIT = true

@@ -1,0 +1,36 @@
+-- Settings of ph-neutralizer: copy to ph-neutralizer.cfg (done by oc-update) and
+-- uncomment what you change. Updates only replace the .cfg.example file.
+-- Sides: sides.bottom, .top, .north, .south, .west, .east
+-- Component addresses may be abbreviated: "1a2b".
+
+-- Set both when items and fluids use different transposers.
+-- ITEM_TRANSPOSER_ADDRESS = false
+-- FLUID_TRANSPOSER_ADDRESS = false
+
+-- Adapter component (gt_machine) of the unit controller. Default: found by
+-- machine name.
+-- MACHINE_ADDRESS = false
+
+-- Transposer sides. Default: detected (source = side holding NaOH / HCl).
+-- NAOH_SOURCE_SIDE = false
+-- NAOH_BUS_SIDE = false
+-- HCL_SOURCE_SIDE = false
+-- HCL_HATCH_SIDE = false
+
+-- Target pH, and accepted error in 0.01 pH steps (the machine accepts 5).
+-- TARGET_PH = 7.0
+-- TOLERANCE_STEPS = 0
+
+-- Largest correction per pass, in 0.01 pH steps (safety against a bad read).
+-- 250 is the largest possible deviation at the start of a cycle.
+-- MAX_STEPS_PER_PASS = 250
+
+-- Wireless redstone frequency (WR-CBE, tier 2 redstone card) that must be ON
+-- for the controller to work, e.g. 5. false = leave the controller alone.
+-- ENABLE_FREQUENCY = false
+
+-- Redstone card. Default: the only one connected.
+-- REDSTONE_ADDRESS = false
+
+-- Seconds between two checks; the unit consumes every second.
+-- POLL_INTERVAL = 1
