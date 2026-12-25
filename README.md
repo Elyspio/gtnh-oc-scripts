@@ -47,7 +47,8 @@ replaced and the installed version starts.
   rollback in game: revert the commit instead.
 - Files edited in game are overwritten when they change on GitHub. Only the
   `.cfg` and `.data` files are yours.
-- GitHub allows 60 requests per hour and per IP; a boot uses 2.
+- GitHub allows 60 requests per hour and per IP; a boot uses 2. Its answers are
+  cached: a push takes about a minute to be seen.
 
 ## Settings
 
