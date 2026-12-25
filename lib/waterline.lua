@@ -268,6 +268,34 @@ function wl.stacks(t, side)
   return list
 end
 
+-- What each transposer touches, to help when the detection fails.
+local function describeTransposers()
+  local lines = {}
+  for address in component.list("transposer", true) do
+    local t = component.proxy(address)
+    lines[#lines + 1] = "transposer " .. address:sub(1, 8)
+    for side = 0, 5 do
+      local found = {}
+      for _, info in ipairs(wl.tanks(t, side) or {}) do
+        found[#found + 1] = (info.amount or 0) > 0
+          and string.format("%s %s L", info.label or info.name, tui.fmt(info.amount)) or "empty tank"
+      end
+      local size = wl.inventorySize(t, side)
+      if size > 0 then
+        local stacks = wl.stacks(t, side)
+        for i = 1, math.min(3, #stacks) do
+          found[#found + 1] = string.format("%s x%d", stacks[i].label, stacks[i].size)
+        end
+        found[#found + 1] = string.format("%d/%d slots used", #stacks, size)
+      end
+      if #found > 0 then
+        lines[#lines + 1] = string.format("  %s: %s", sides[side], table.concat(found, ", "))
+      end
+    end
+  end
+  return lines
+end
+
 --------------------------------------------------------------- sensors ----
 
 -- Sensor lines come either translated ("Current temperature: <sec>e500K") or
@@ -468,7 +496,14 @@ function wl.run(script, ...)
   --------------------------------------------------------------- info ----
 
   if mode == "info" then
-    setup()
+    local ok, reason = pcall(setup)
+    if not ok then
+      print("setup failed: " .. tostring(reason))
+      for _, text in ipairs(describeTransposers()) do
+        print(text)
+      end
+      return
+    end
     print("machine: " .. tostring(machine.getName()))
     for _, text in ipairs(script.describe and script.describe() or {}) do
       print(text)
