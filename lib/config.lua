@@ -43,9 +43,14 @@ function config.load(name, defaults)
   local text = file:read("*a") or ""
   file:close()
 
+  -- OpenOS wraps load(): it reads `load` from the environment, and forwards
+  -- assignments through a function of its own. Hence the first test below, and
+  -- the error level 3 to blame the line of the .cfg.
   local env = setmetatable({}, {
     __index = function(_, key)
-      if key == "sides" then
+      if key == "load" then
+        return nil
+      elseif key == "sides" then
         return setmetatable({}, { __index = function(_, side)
           local value = sides[side]
           if value == nil then
@@ -59,12 +64,12 @@ function config.load(name, defaults)
     __newindex = function(_, option, value)
       local default = defaults[option]
       if default == nil then
-        error("unknown option " .. tostring(option) .. ", see " .. name .. ".cfg.example", 2)
+        error("unknown option " .. tostring(option) .. ", see " .. name .. ".cfg.example", 3)
       end
       if type(default) == "table" and default.kind == OPTIONAL then
         values[option] = value or nil
       elseif type(value) ~= type(default) then
-        error(string.format("%s must be a %s", option, type(default)), 2)
+        error(string.format("%s must be a %s", option, type(default)), 3)
       else
         values[option] = value
       end
