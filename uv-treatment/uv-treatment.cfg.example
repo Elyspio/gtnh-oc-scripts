@@ -1,0 +1,26 @@
+-- Settings of uv-treatment: copy to uv-treatment.cfg (done by oc-update) and
+-- uncomment what you change. Updates only replace the .cfg.example file.
+-- Sides: sides.bottom, .top, .north, .south, .west, .east
+-- Component addresses may be abbreviated: "1a2b".
+
+-- Transposer to use when several share the network.
+-- TRANSPOSER_ADDRESS = false
+
+-- Adapter component (gt_machine) of the unit controller. Default: found by
+-- machine name.
+-- MACHINE_ADDRESS = false
+
+-- Transposer sides of the Lens Housing and of the lens inventory. Default:
+-- detected (1-slot inventory, inventory holding the most lenses).
+-- HOUSING_SIDE = false
+-- SOURCE_SIDE = false
+
+-- Wireless redstone frequency (WR-CBE, tier 2 redstone card) that must be ON
+-- for the controller to work, e.g. 5. false = leave the controller alone.
+-- ENABLE_FREQUENCY = false
+
+-- Redstone card. Default: the only one connected.
+-- REDSTONE_ADDRESS = false
+
+-- Seconds between two checks.
+-- POLL_INTERVAL = 0.25

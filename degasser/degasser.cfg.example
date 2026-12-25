@@ -1,0 +1,36 @@
+-- Settings of degasser: copy to degasser.cfg (done by oc-update) and
+-- uncomment what you change. Updates only replace the .cfg.example file.
+-- Sides: sides.bottom, .top, .north, .south, .west, .east
+-- Component addresses may be abbreviated: "1a2b".
+
+-- Transposers of this unit, when others share the network (a plasma-heater
+-- transposer also touches Super Coolant), e.g. { "1a2b", "3c4d" }.
+-- TRANSPOSER_ADDRESSES = false
+
+-- Adapter component (gt_machine) of the unit controller. Default: found by
+-- machine name.
+-- MACHINE_ADDRESS = false
+
+-- Input hatch side per transposer. Default: the only tank holding none of the
+-- fluids. Needed when a source tank is empty at startup, e.g.
+-- { ["1a2b"] = sides.top }.
+-- HATCH_SIDES = false
+
+-- Superconductor bases allowed, preferred first; the first one with enough
+-- stock is used. Output: UMV x2, UIV x1.75, UEV x1.5, UHV x1.25, UV x1.
+-- SUPERCONDUCTORS = { "UMV", "UIV", "UEV", "UHV", "UV" }
+
+-- Do not dose when the recipe ends in less than this (seconds): the fluid
+-- would stay in the hatch and spoil the next recipe.
+-- TIME_MARGIN = 10
+
+-- Wireless redstone frequency (WR-CBE, tier 2 redstone card) that must be ON
+-- for the controller to work, e.g. 5. false = leave the controller alone.
+-- ENABLE_FREQUENCY = false
+
+-- Redstone card. Default: the only one connected.
+-- REDSTONE_ADDRESS = false
+
+-- Seconds between two checks, and between two stock reads for the display.
+-- POLL_INTERVAL = 0.5
+-- STOCK_INTERVAL = 10
