@@ -296,7 +296,7 @@ local function install(name, args)
   update(state, remote)
   writeShrc(remote, name, args)
   print(string.format("%s installed (%s), started on the next boot.", name, remote.commit:sub(1, 7)))
-  print(string.format("Check it now with: %s%s/%s.lua info", HOME, name, name))
+  print(string.format("Run it now with: %s%s/%s.lua", HOME, name, name))
 end
 
 local function check()
