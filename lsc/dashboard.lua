@@ -63,7 +63,7 @@ function dashboard.record(now, stored, delta, output, lsc)
       bucket = { stamp = stamp, total = 0, count = 0 }
       range[index] = bucket
     end
-    bucket.time, bucket.charge = now, stored
+    bucket.charge = stored
     if delta then
       bucket.total = bucket.total + delta / 100
       bucket.count = bucket.count + 1
@@ -114,7 +114,9 @@ local function columns(range, width)
   for age = math.ceil(range.seconds / range.step), 0, -1 do
     local bucket = range[(stamp - age) % 182 + 1]
     if bucket and bucket.stamp == stamp - age then
-      local x = width - math.floor((lastTime - bucket.time) * width / range.seconds)
+      -- Anchor columns to fixed time slots. Poll jitter must not move two
+      -- adjacent buckets into the same column and leave a hole beside it.
+      local x = width - math.floor(age * range.step * width / range.seconds)
       if x > 0 then
         local col = data[x] or { total = 0, count = 0 }
         col.charge = bucket.charge
