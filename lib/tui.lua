@@ -212,6 +212,7 @@ end
 --   draw(w, h)    draws all lines with tui.line
 --   key(k, code)  optional, k = lowercase character or ""; returns true to
 --                 tick right away
+--   touch(x, y)   optional, primary click on this screen; true ticks immediately
 function tui.run(app)
   logLines, alerts = {}, {}
   invalidate()
@@ -235,9 +236,13 @@ function tui.run(app)
       else
         beginDraw()
         app.draw(width, height)
-        local name, _, char, code = event.pull(wait)
+        local name, address, char, code, button = event.pull(wait)
         if name == "interrupted" then
           return
+        elseif name == "touch" and app.touch and button == 0 and address == gpu.getScreen() then
+          if app.touch(math.floor(char), math.floor(code)) then
+            nextTick = 0
+          end
         elseif name == "key_down" then
           local key = (char and char > 0) and unicode.lower(unicode.char(char)) or ""
           if key == "q" then

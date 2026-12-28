@@ -27,6 +27,8 @@ assert(cfg.FREQUENCY > 0 and cfg.FREQUENCY % 1 == 0, "Expected a positive intege
 assert(cfg.POLL_INTERVAL > 0, "Expected a positive POLL_INTERVAL")
 
 local paused = false
+local startRequested = false
+local startButton = "[S] Start now"
 local stored, capacity, output
 local low, high
 local problem
@@ -95,10 +97,10 @@ local function update()
   assert(type(current) == "boolean", "Cannot read wireless output")
   if not paused then
     local target = current
-    if stored <= low then
-      target = true
-    elseif stored >= high then
+    if stored >= high then
       target = false
+    elseif stored <= low or startRequested then
+      target = true
     end
     if target ~= current then
       rs.setWirelessOutput(target)
@@ -107,7 +109,8 @@ local function update()
     end
   end
   if current ~= output then
-    tui.log("Redstone %s at %s EU", signal(current), eu(stored))
+    local manual = startRequested and current and " (manual)" or ""
+    tui.log("Redstone %s at %s EU%s", signal(current), eu(stored), manual)
   end
   output = current
   if dashboard then
@@ -117,6 +120,7 @@ end
 
 local function tick()
   local ok, err = pcall(update)
+  startRequested = false
   if not ok then
     if tui.interrupted(err) then
       error(err, 0)
@@ -129,6 +133,21 @@ local function tick()
   elseif problem then
     problem = nil
     tui.clearAlert("lsc")
+  end
+end
+
+local function startLabel()
+  if problem then return "Unavailable" end
+  if paused then return "Paused" end
+  if output then return "Signal ON" end
+  if stored >= high then return "Target met" end
+  return startButton
+end
+
+local function requestStart()
+  if startLabel() == startButton then
+    startRequested = true
+    return true
   end
 end
 
@@ -176,17 +195,27 @@ local function draw(w, h)
       tui.drawLog(9, h - 1)
     end
   end
-  tui.line(h, (paused and "[p] resume" or "[p] pause") ..
-    (charts and "   [t] time range" or "") .. "   [q] quit", tui.GREY)
+  local label = startLabel()
+  tui.line(h, tui.pad(label, #startButton) .. (paused and "  [p] resume" or "  [p] pause") ..
+    (charts and "   [t] time range" or "") .. "   [q] quit", label == startButton and tui.GREEN or tui.GREY)
 end
 
 local function key(k)
-  if k == "p" then
+  if k == "s" then
+    return requestStart()
+  elseif k == "p" then
     paused = not paused
     tui.log(paused and "Control paused" or "Control resumed")
     return true
   elseif k == "t" then
     dashboard.nextRange()
+  end
+end
+
+local function touch(x, y)
+  local _, height = tui.size()
+  if y == height and x >= 1 and x <= #startButton then
+    return requestStart()
   end
 end
 
@@ -197,4 +226,5 @@ tui.run({
   tick = tick,
   draw = draw,
   key = key,
+  touch = touch,
 })

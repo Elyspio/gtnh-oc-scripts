@@ -239,6 +239,11 @@ Smaller screens keep the readings and events without charts.
 - **Duty** is the percentage of observed session time with wireless output ON.
   It measures the charging request, not actual generator runtime or fuel use.
 
+Click **[S] Start now** or press `s` to request charging before reaching the
+lower threshold. The controller checks the charge again and stops normally
+at the upper threshold. Start is unavailable when paused, already ON, at or
+above the target, or during a read error.
+
 Press `p` to pause or resume control while monitoring continues, or `q` to
 quit. Both pause and quit leave the output unchanged. If a reading fails,
 the script alerts once and retries on the next poll.
