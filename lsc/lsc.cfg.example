@@ -1,0 +1,12 @@
+-- Full component address of the LSC controller.
+-- LSC_ADDRESS = "724054d6-1c7a-4e67-b5cd-437b6dc1d8a7"
+
+-- Wireless redstone frequency (WR-CBE).
+-- FREQUENCY = 1
+
+-- Request charging at or below MIN_PERCENT, stop at or above MAX_PERCENT.
+-- MIN_PERCENT = 70
+-- MAX_PERCENT = 80
+
+-- Seconds between readings.
+-- POLL_INTERVAL = 1

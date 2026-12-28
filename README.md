@@ -11,6 +11,7 @@ GregTech: New Horizons, with a TUI and automatic updates.
 | `uv-treatment` | High Energy Laser Purification Unit (tier 6) |
 | `degasser` | Residual Decontaminant Degasser Purification Unit (tier 7) |
 | `elemental-duplicator` | GT++ Elemental Duplicator, stocked from AE2 |
+| `lsc` | Lapotronic Super Capacitor, wireless charging control |
 
 ## Install
 
@@ -55,7 +56,7 @@ replaced and the installed version starts.
 
 ## Settings
 
-Everything is detected by default. To change something, edit
+Most components are detected by default. The LSC uses a fixed address. To change settings, edit
 `/home/<script>/<script>.cfg`: it is a copy of the template, with every option
 documented and commented out: remove the leading `--` to apply one.
 
@@ -195,6 +196,23 @@ Reads the 4-bit control signal and inserts the exact amounts:
 - If one requested fluid is short, inserts nothing: the cycle would fail anyway.
 - The Control Hatch is part of the structure, but its redstone signal is not
   used.
+
+## lsc
+
+Connect an adapter to the Lapotronic Super Capacitor controller and install a
+tier 2 redstone card (WR-CBE). Run `/home/oc-update.lua install lsc` and check
+`LSC_ADDRESS` and `FREQUENCY` in `/home/lsc/lsc.cfg` before starting.
+
+Run `/home/lsc/lsc.lua` for the live charge bar, stored EU, capacity, thresholds,
+wireless output and event log. Add `headless` to log changes without a screen.
+
+Every second, the script requests charging on frequency 1 at or below 70%
+and switches off at or above 80%. Between thresholds it keeps the current
+output. Changing the card's frequency resets its output to OFF.
+
+Press `p` to pause or resume control while monitoring continues, or `q` to
+quit. Both pause and quit leave the output unchanged. If a reading fails,
+the script alerts once and retries on the next poll.
 
 ## elemental-duplicator
 
