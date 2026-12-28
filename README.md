@@ -220,6 +220,25 @@ The bar shows stored energy relative to the effective OFF threshold, so
 the number can exceed 100%. Between thresholds the output stays unchanged.
 Changing the card's frequency resets its output to OFF.
 
+`Delta 5s` shows the net change in stored EU over the last five seconds
+and the average EU/t (20 TPS). Green means charging, red means discharging.
+The script interpolates between readings and shows `--` until it has five
+seconds of data after startup or a read error.
+
+On screens of at least 64 x 24, press `t` to cycle both charts through
+5 min, 30 min (default), 1 h, 6 h and 24 h. Energy history shows the latest
+charge per column with orange ON and green OFF lines. Power bars show the
+mean net EU/t per column. History stays in memory and resets on restart.
+Smaller screens keep the readings and events without charts.
+
+- **Reserve** estimates runtime at the LSC's average output plus passive
+  loss. Without these sensors, `net` estimates runtime from declining stored
+  energy while the charging signal is off.
+- **ON in / OFF in** projects the next threshold at the current five-second
+  rate. A dash means no estimate is available.
+- **Duty** is the percentage of observed session time with wireless output ON.
+  It measures the charging request, not actual generator runtime or fuel use.
+
 Press `p` to pause or resume control while monitoring continues, or `q` to
 quit. Both pause and quit leave the output unchanged. If a reading fails,
 the script alerts once and retries on the next poll.

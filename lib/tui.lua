@@ -59,6 +59,7 @@ end
 
 local gpu = nil      -- nil while no screen is in use
 local color = false
+local background = tui.BLACK
 local drawn, width, height = {}, 0, 0
 
 -- Makes the next draw send every line again.
@@ -81,7 +82,7 @@ function tui.line(y, text, fg, selected)
   drawn[y] = key
   if color then
     gpu.setForeground(fg)
-    gpu.setBackground(selected and SELECTED or tui.BLACK)
+    gpu.setBackground(selected and SELECTED or background)
   else
     gpu.setForeground(selected and tui.BLACK or tui.WHITE)
     gpu.setBackground(selected and tui.WHITE or tui.BLACK)
@@ -205,6 +206,7 @@ end
 
 -- Runs until the user quits (q, Ctrl+Alt+C). `app`:
 --   headless      true: no screen
+--   background    optional background color on color screens
 --   poll          seconds between two ticks
 --   tick()        the control step; an error stops the program
 --   draw(w, h)    draws all lines with tui.line
@@ -218,6 +220,7 @@ function tui.run(app)
     gpu = nil
   end
   color = gpu ~= nil and gpu.getDepth() > 1
+  background = color and app.background or tui.BLACK
 
   local function loop()
     local nextTick = 0
