@@ -8,17 +8,33 @@ local cfg = config.load("lsc", {
   FREQUENCY = 1,
   MIN_PERCENT = 70,
   MAX_PERCENT = 80,
+  USE_EU_LIMITS = true,
+  MIN_EU = 19.025e12,
+  MAX_EU = 38.05e12,
   POLL_INTERVAL = 1,
 })
 
 assert(0 <= cfg.MIN_PERCENT and cfg.MIN_PERCENT < cfg.MAX_PERCENT and cfg.MAX_PERCENT <= 100,
   "Expected 0 <= MIN_PERCENT < MAX_PERCENT <= 100")
+assert(0 <= cfg.MIN_EU and cfg.MIN_EU < cfg.MAX_EU, "Expected 0 <= MIN_EU < MAX_EU")
 assert(cfg.FREQUENCY > 0 and cfg.FREQUENCY % 1 == 0, "Expected a positive integer FREQUENCY")
 assert(cfg.POLL_INTERVAL > 0, "Expected a positive POLL_INTERVAL")
 
 local paused = false
-local stored, capacity, percent, output
+local stored, capacity, output
+local low, high
 local problem
+
+local function eu(value)
+  if value >= 1e18 then
+    return string.format("%.2fE", value / 1e18)
+  elseif value >= 1e15 then
+    return string.format("%.2fP", value / 1e15)
+  elseif value >= 1e12 then
+    return string.format("%.2fT", value / 1e12)
+  end
+  return tui.fmt(value)
+end
 
 local function signal(value)
   return value and "ON" or "OFF"
@@ -31,7 +47,13 @@ local function update()
   stored, capacity = lsc.getEUStored(), getCapacity()
   assert(type(capacity) == "number" and capacity > 0, "Invalid LSC capacity")
   assert(type(stored) == "number" and stored >= 0, "Invalid stored EU")
-  percent = stored / capacity * 100
+  -- Keep the targets reachable on smaller capacitors.
+  low = capacity * (cfg.MIN_PERCENT / 100)
+  high = capacity * (cfg.MAX_PERCENT / 100)
+  if cfg.USE_EU_LIMITS then
+    low = math.min(cfg.MIN_EU, low)
+    high = math.min(cfg.MAX_EU, high)
+  end
 
   local rs = component.redstone
   assert(rs.setWirelessFrequency, "Wireless redstone card required")
@@ -44,9 +66,9 @@ local function update()
   assert(type(current) == "boolean", "Cannot read wireless output")
   if not paused then
     local target = current
-    if percent <= cfg.MIN_PERCENT then
+    if stored <= low then
       target = true
-    elseif percent >= cfg.MAX_PERCENT then
+    elseif stored >= high then
       target = false
     end
     if target ~= current then
@@ -56,7 +78,7 @@ local function update()
     end
   end
   if current ~= output then
-    tui.log("Redstone %s at %.2f%%", signal(current), percent)
+    tui.log("Redstone %s at %s EU", signal(current), eu(stored))
   end
   output = current
 end
@@ -79,19 +101,20 @@ end
 local function draw(w, h)
   tui.line(1, "Lapotronic Super Capacitor | " .. (paused and "PAUSED" or "AUTO"),
     paused and tui.YELLOW or tui.WHITE)
-  tui.line(2, string.format("ON <= %g%%   OFF >= %g%%   Freq %d",
-    cfg.MIN_PERCENT, cfg.MAX_PERCENT, cfg.FREQUENCY), tui.GREY)
+  tui.line(2, low and string.format("ON <= %s  OFF >= %s EU", eu(low), eu(high)) or "", tui.GREY)
   if problem then
     tui.line(3, problem, tui.RED)
     tui.line(4, "Retrying...", tui.YELLOW)
     tui.line(5, "Redstone: ?")
   else
-    local width = math.max(0, w - 10)
-    local filled = math.floor(width * math.min(percent, 100) / 100)
-    tui.line(3, string.format("[%s%s] %6.2f%%", string.rep("#", filled),
-      string.rep(".", width - filled), percent))
-    tui.line(4, tui.fmt(stored) .. " / " .. tui.fmt(capacity) .. " EU")
-    tui.line(5, "Redstone: " .. signal(output), output and tui.GREEN or tui.GREY)
+    local width = math.max(0, w - 17)
+    local ratio = stored / high
+    local filled = math.floor(width * math.min(ratio, 1))
+    tui.line(3, string.format("Target [%s%s] %6.1f%%", string.rep("#", filled),
+      string.rep(".", width - filled), ratio * 100))
+    tui.line(4, "Stored: " .. eu(stored) .. " / " .. eu(capacity) .. " EU")
+    tui.line(5, "Redstone: " .. signal(output) .. "   Freq " .. cfg.FREQUENCY,
+      output and tui.GREEN or tui.GREY)
   end
   tui.drawLog(7, h - 1)
   tui.line(h, (paused and "[p] resume" or "[p] pause") .. "   [q] quit", tui.GREY)

@@ -206,9 +206,19 @@ tier 2 redstone card (WR-CBE). Run `/home/oc-update.lua install lsc` and check
 Run `/home/lsc/lsc.lua` for the live charge bar, stored EU, capacity, thresholds,
 wireless output and event log. Add `headless` to log changes without a screen.
 
-Every second, the script requests charging on frequency 1 at or below 70%
-and switches off at or above 80%. Between thresholds it keeps the current
-output. Changing the card's frequency resets its output to OFF.
+Every second, the script requests charging on frequency 1 at or below
+`MIN_EU` (19.025e12 EU) and switches off at or above `MAX_EU` (38.05e12 EU).
+These fixed targets provide about 1 h and 2 h of reserve at 20 TPS with a
+total draw of 264.23 M EU/t including passive loss. Actual runtime varies
+with load. On smaller capacitors, each threshold is limited to its percentage of
+capacity (`MIN_PERCENT` = 70, `MAX_PERCENT` = 80). The EU limits also apply
+to existing installations. Add the two EU settings to `lsc.cfg` to tune them.
+Set `USE_EU_LIMITS = false` for percentage-only control. Fractional values
+are accepted, e.g. `MIN_PERCENT = 0.005` and `MAX_PERCENT = 0.01`.
+
+The bar shows stored energy relative to the effective OFF threshold, so
+the number can exceed 100%. Between thresholds the output stays unchanged.
+Changing the card's frequency resets its output to OFF.
 
 Press `p` to pause or resume control while monitoring continues, or `q` to
 quit. Both pause and quit leave the output unchanged. If a reading fails,

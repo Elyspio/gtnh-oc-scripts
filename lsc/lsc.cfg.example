@@ -4,9 +4,16 @@
 -- Wireless redstone frequency (WR-CBE).
 -- FREQUENCY = 1
 
--- Request charging at or below MIN_PERCENT, stop at or above MAX_PERCENT.
+-- About 1 h to 2 h of reserve at 264.23 M EU/t including losses (20 TPS).
+-- MIN_EU = 19.025e12
+-- MAX_EU = 38.05e12
+
+-- Each threshold is capped at this percentage of the physical capacity.
 -- MIN_PERCENT = 70
 -- MAX_PERCENT = 80
+
+-- Set to false to use only percentages (0.01 means 0.01%).
+-- USE_EU_LIMITS = true
 
 -- Seconds between readings.
 -- POLL_INTERVAL = 1
